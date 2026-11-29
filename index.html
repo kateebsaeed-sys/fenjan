@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>فنجان العائلة</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -4914,7 +4914,7 @@ const store = {db:null, assets:null, user:null, canEdit:false, ready:false, cats
 const bq = {}; // builtin question map
 BUILTIN.forEach(c => c.qs.forEach((q,i) => { bq[c.id+"-"+i] = {id:c.id+"-"+i, cat:c.id, level:q[0], q:q[1], a:q[2], e:q[3]||"", builtin:true, ...(q[4]||{})}; }));
 
-const ART_URL = "https://claude.ai/artifact/HVeVcYTToBVPnVQ8aKwnPs";
+const ART_URL = window.claude?.use ? "https://claude.ai/artifact/HVeVcYTToBVPnVQ8aKwnPs" : location.href.split(/[?#]/)[0];
 const CHARADE_SECS = {1:60, 2:40, 3:30};
 const KIND_NAME = {normal:"أسئلة عادية", rank:"الترتيب", charade:"ولا كلمة", choice:"اختيارات (لغز)"};
 const BUILTIN_IDS = new Set(BUILTIN.map(c=>c.id));
@@ -4957,7 +4957,7 @@ function secretLink(q){
 
 async function initStore(){
   try{
-    const cl = null;
+    const cl = window.claude;
     if(!cl || !cl.use){ store.tried = true; render(); return; }
     const [db, user] = await Promise.all([cl.use("db"), cl.use("user")]);
     store.db = db; store.user = user;
