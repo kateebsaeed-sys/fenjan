@@ -5016,53 +5016,103 @@ function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.flo
 
 /* Question history: a question counts as "used" once it is opened in a game. New games pick unused
    questions first; when every question of a level in a category has been seen, that level starts a new cycle.
-   The history lives on this device and, for editors, in the site's database so every device shares it. */
+   History is kept by question CONTENT (not by its position in the list), so adding questions never resets it,
+   and the same question sitting in two categories counts as one: answer it in one, it won't show in the other.
+   Safari wipes a site's storage after 7 days without a visit, so the pick also rotates with the date:
+   even with an empty history, next week's game starts from a different slice of every category. */
+const LSK = "fenjan-seen-v2";
+const DUP_ALIAS = [ // same fact asked in two categories with different wording
+  ["من الصحابي اللي أرسله النبي ﷺ برسالته إلى ملكي عُمان", "من الصحابي اللي أرسله النبي ﷺ برسالته إلى ملكَي عُمان"],
+  ["ما اسم مرضعة النبي ﷺ", "من مرضعة النبي ﷺ من بني سعد"],
+  ["من أول عُماني زار المدينة المنورة وأسلم", "من أول عُماني أسلم، وهو من سمائل"]
+];
+function nrm(t){
+  return String(t||"").replace(/[ً-ٰٟـ⁦-⁩‎‏]/g,"").replace(/[أإآٱ]/g,"ا")
+    .replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase().replace(/[^\p{L}\p{N}]+/gu,"");
+}
+const aliasOf = (() => { const m = []; DUP_ALIAS.forEach((g,i) => g.forEach(t => m.push([nrm(t), "x:"+i]))); return t => { const n = nrm(t); const f = m.find(([k]) => n.startsWith(k)); return f ? f[1] : null; }; })();
+const keyCache = new WeakMap();
+function qKeys(q){
+  if(!q) return [];
+  if(keyCache.has(q)) return keyCache.get(q);
+  const m = (mediaOf(q)||{}).id || "", e = String(q.e||"").replace(/[\s️]/g,"");
+  const ks = ["q:"+nrm(q.q).replace(/بالعربي$/,"")+"|"+e+"|"+m];
+  if(m || e) ks.push("v:"+(m||e)+"|"+nrm(String(q.a||"").split(/[(\[\/،,]/)[0]));
+  const al = aliasOf(q.q); if(al) ks.push(al);
+  keyCache.set(q, ks); return ks;
+}
+const isUsed = (q, used) => qKeys(q).some(k => used.has(k));
 let usedRemote = [], usedSyncT = null;
-function usedSet(){ return new Set([...(lsGet(LSU) || []), ...usedRemote]); }
+function seenLocal(){
+  let u = lsGet(LSK);
+  if(!Array.isArray(u)){ // first run after the update: carry over the old history
+    u = [];
+    (lsGet(LSU) || []).forEach(id => { const q = qById(id); if(q) qKeys(q).forEach(k => { if(!u.includes(k)) u.push(k); }); });
+    lsSet(LSK, u);
+  }
+  return u;
+}
+function usedSet(){ return new Set([...seenLocal(), ...usedRemote]); }
 function syncUsed(){
   if(!(store.db && store.canEdit)) return;
   clearTimeout(usedSyncT);
-  usedSyncT = setTimeout(() => { store.db.doc("meta/used").set({ids:[...usedSet()].slice(-4000), at:Date.now()}).catch(()=>{}); }, 1500);
+  usedSyncT = setTimeout(() => { store.db.doc("meta/used").set({ids:[...usedSet()].slice(-8000), at:Date.now()}).catch(()=>{}); }, 1500);
 }
 function markUsed(id){
-  if(!id) return;
-  const u = lsGet(LSU) || [];
-  if(!u.includes(id)){ u.push(id); lsSet(LSU, u.slice(-4000)); }
-  if(!usedRemote.includes(id)) usedRemote = usedRemote.concat(id);
+  const ks = qKeys(qById(id)); if(!ks.length) return;
+  const u = seenLocal();
+  ks.forEach(k => { if(!u.includes(k)) u.push(k); if(!usedRemote.includes(k)) usedRemote = usedRemote.concat(k); });
+  lsSet(LSK, u.slice(-8000));
   syncUsed();
 }
-function forgetUsed(ids){
-  const rm = new Set(ids);
-  lsSet(LSU, (lsGet(LSU) || []).filter(x=>!rm.has(x)));
+function forgetUsed(qs){
+  const rm = new Set(qs.flatMap(qKeys));
+  lsSet(LSK, seenLocal().filter(x=>!rm.has(x)));
   usedRemote = usedRemote.filter(x=>!rm.has(x));
   syncUsed();
 }
-function pickQuestions(catId, used){
+try{ navigator.storage && navigator.storage.persist && navigator.storage.persist().catch(()=>{}); }catch(e){}
+function hashStr(s){ let h = 2166136261; for(const c of s){ h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h>>>0; }
+const DAY = () => Math.floor((Date.now() + 4*3600e3) / 86400e3); // Oman calendar day
+/* Pick from `cands` the question closest after today's starting point in a fixed shuffled order of `ring`.
+   The starting point jumps by the golden ratio each day, so games a day, a week or two weeks apart land on different slices. */
+function rotPick(cands, ring, salt){
+  if(!cands.length) return null;
+  const perm = ring.slice().sort((x,y) => hashStr(salt+qKeys(x)[0]) - hashStr(salt+qKeys(y)[0]));
+  const n = perm.length, off = Math.floor(((DAY()*0.6180339887) % 1) * n), pos = new Map(perm.map((q,i)=>[q,i]));
+  let best = null, bd = Infinity;
+  for(const q of cands){ const d = ((pos.has(q) ? pos.get(q) : 0) - off + n) % n; if(d < bd){ bd = d; best = q; } }
+  return best;
+}
+function pickQuestions(catId, used, takenKeys){
+  takenKeys = takenKeys || new Set();
   const pool = questionsOf(catId);
   const out = [], taken = new Set();
+  const free = q => !taken.has(q.id) && !qKeys(q).some(k=>takenKeys.has(k));
   for(const lv of [1,1,2,2,3,3]){
-    let lvPool = pool.filter(q=>q.level===lv && !taken.has(q.id));
-    if(!lvPool.length) lvPool = pool.filter(q=>!taken.has(q.id));
-    let fresh = lvPool.filter(q=>!used.has(q.id));
+    const ring = pool.filter(q=>q.level===lv);
+    let lvPool = ring.filter(free);
+    if(!lvPool.length) lvPool = pool.filter(free);
+    let fresh = lvPool.filter(q=>!isUsed(q, used));
     // no unseen question at this level: borrow an unseen one from another level before repeating
-    if(!fresh.length) fresh = pool.filter(q=>!taken.has(q.id) && !used.has(q.id));
+    if(!fresh.length) fresh = pool.filter(q=>free(q) && !isUsed(q, used));
     if(!fresh.length && lvPool.length){
       // everything at this level was played before: start a new round for it
-      const ids = pool.filter(q=>q.level===lv).map(q=>q.id);
-      forgetUsed(ids); ids.forEach(id=>used.delete(id));
-      fresh = lvPool;
+      forgetUsed(ring); ring.forEach(q=>qKeys(q).forEach(k=>used.delete(k)));
+      fresh = lvPool.filter(q=>!isUsed(q, used));
+      if(!fresh.length) fresh = lvPool;
     }
-    const q = shuffle(fresh)[0];
-    if(q){ taken.add(q.id); out.push({qid:q.id, pts:LEVEL_PTS[lv], used:false, by:null}); }
+    const q = rotPick(fresh, ring.length ? ring : pool, catId+"|"+lv+"|");
+    if(q){ taken.add(q.id); qKeys(q).forEach(k=>takenKeys.add(k)); out.push({qid:q.id, pts:LEVEL_PTS[lv], used:false, by:null}); }
   }
   return out;
 }
 
 function nameB(v, gold){ const s = (v||"").trim(); return (!s || s==="الفريق الذهبي" || s==="الفريق البنفسجي") ? (gold ? "الفريق الذهبي" : "الفريق البنفسجي") : s; }
 function startGame(){
-  const used = usedSet();
+  const used = usedSet(), takenKeys = new Set();
   const board = {};
-  ui.pickCats.forEach(c => { board[c] = pickQuestions(c, used); });
+  ui.pickCats.forEach(c => { board[c] = pickQuestions(c, used, takenKeys); });
   game = {
     teams:[{name:ui.teamA.trim()||"الفريق الأحمر", score:0, help:{}}, {name:nameB(ui.teamB,false), score:0, help:{}}],
     cats:ui.pickCats.slice(), board, turn:0, seconds:ui.seconds, cur:null
@@ -5284,7 +5334,7 @@ function drawQR(){
 
 function gamesLeft(cid){
   const used = usedSet(), qs = questionsOf(cid);
-  const fresh = qs.filter(q=>!used.has(q.id)).length;
+  const fresh = qs.filter(q=>!isUsed(q, used)).length;
   const g = Math.floor(fresh/6);
   return g>0 ? `باقي ${g} ${g===1?"لعبة":g===2?"لعبتين":g<=10?"ألعاب":"لعبة"}` : "دورة جديدة";
 }
