@@ -102,6 +102,10 @@ label{display:grid;gap:6px;font-size:14px;color:var(--muted);font-weight:500}
 .team-in{border:2px solid var(--red);font-weight:700;font-size:18px}
 .team-in.b{border-color:var(--amber)}
 .catgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+.catsection + .catsection{margin-block-start:24px}
+.catsection h3{margin:0 0 10px}
+.answer-sources{font-size:.85rem;margin-block:10px}
+.answer-sources a{color:inherit;text-decoration:underline}
 .catpick{position:relative;text-align:center;padding:0;border-radius:16px;background:#fff;border:3px solid transparent;display:grid;grid-template-rows:auto auto;overflow:hidden;box-shadow:0 3px 10px rgba(40,20,60,.08);transition:transform .12s}
 .catpick:hover:not(:disabled){transform:translateY(-2px)}
 .catpick .vis{background:var(--sky);aspect-ratio:1.15;display:grid;place-items:center;overflow:hidden;position:relative}
@@ -474,7 +478,16 @@ document.documentElement.lang = "ar";
 document.documentElement.dir = "rtl";
 
 /* ---------- Built-in questions (level 1 = 200, 2 = 400, 3 = 600) ---------- */
+const CATEGORY_SECTIONS = [{id:"science", name:"علوم"}];
 const BUILTIN = [
+ {id:"sci01", name:"الفلك والفضاء", icon:"🔭", section:"science", cover:"covers/sci01-astronomy.png", qs:[
+  [1,"ما أصغر كوكب في المجموعة الشمسية؟","عطارد","قطر عطارد أصغر من قطر أي كوكب آخر في المجموعة الشمسية.",{"media":{"id":"https://assets.science.nasa.gov/content/dam/science/cds/svs/a010000/a011700/a011742/Year_5_STILL_1080.jpg","kind":"image","credit":"NASA Goddard Space Flight Center/SDO"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia16/pia16853/PIA16853.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/Johns Hopkins University Applied Physics Laboratory/Carnegie Institution of Washington"},"source":"https://science.nasa.gov/mercury/facts/"}],
+  [1,"ما اسم العاصفة الشهيرة التي تظهر على المشتري على هيئة بقعة حمراء؟","البقعة الحمراء العظيمة","تدور هذه العاصفة في الغلاف الجوي للمشتري.",{"media":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia06/pia06193/PIA06193.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL/Space Science Institute"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/i/a/0/PIA04866-1.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL/Space Science Institute"},"source":"https://science.nasa.gov/jupiter/jupiter-facts/"}],
+  [2,"على أي كوكب يوجد بركان أوليمبوس مونس الظاهر في الصورة؟","المريخ","أوليمبوس مونس بركان درعي على المريخ.",{"media":{"id":"https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a002800/a002883/olympus_mons_false.jpg","kind":"image","credit":"NASA Scientific Visualization Studio"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/m/mars-globe-valles-marineris-enhanced.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL-Caltech"},"source":"https://science.nasa.gov/svs/mars-olympus-mons/"}],
+  [2,"ما اسم الكوكب القزم الذي زاره مسبار «داون» في حزام الكويكبات الرئيسي؟","سيريس","دخل مسبار داون مدار سيريس عام 2015.",{"media":{"id":"https://d2pn8kiwq2w21t.cloudfront.net/original_images/jpegPIA20350.jpg","kind":"image","credit":"NASA/JPL-Caltech/UCLA/MPS/DLR/IDA/PSI"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia19/pia19562/PIA19562.jpg?fit=clip&h=1200&w=1536","kind":"image","credit":"NASA/JPL-Caltech/UCLA/MPS/DLR/IDA"},"source":"https://science.nasa.gov/dwarf-planets/ceres/facts/"}],
+  [3,"أيّ قمر لزحل يقذف بخار الماء وحبيبات الجليد من شقوق قرب قطبه الجنوبي؟","إنسيلادوس","رصدت المركبة كاسيني الأعمدة المتصاعدة من المنطقة القطبية الجنوبية.",{"media":{"id":"https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/enceladus.jpg","kind":"image","credit":"NASA/JPL/Space Science Institute"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/photojournal/pia/pia11/pia11126/PIA11126.jpg?crop=faces%2Cfocalpoint&fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL/Space Science Institute"},"source":"https://science.nasa.gov/saturn/moons/enceladus/"}],
+  [3,"ما اسم أكبر أقمار نبتون، الذي يدور حوله بعكس اتجاه دوران نبتون حول محوره؟","تريتون","يُسمّى هذا النوع من الحركة المدار التراجعي.",{"media":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/p/i/a/0/PIA01492-1.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL"},"ansMedia":{"id":"https://assets.science.nasa.gov/dynamicimage/assets/science/psd/solar/2023/09/2/219_PIA00317.jpg?fit=clip&h=1080&w=1536","kind":"image","credit":"NASA/JPL/USGS"},"source":"https://science.nasa.gov/neptune/moons/triton/"}]
+ ]},
  {id:"history", name:"تاريخ عُمان", icon:"📜", qs:[
   [1,"في أي سنة تولّى السلطان قابوس بن سعيد الحكم؟","1970","",{type:"closest",num:1970}],
   [1,"في أي سنة تولّى السلطان هيثم بن طارق الحكم؟","2020 (11 يناير)","",{type:"closest",num:2020}],
@@ -4921,7 +4934,7 @@ const BUILTIN_IDS = new Set(BUILTIN.map(c=>c.id));
 const ORD = ["الأول","الثاني","الثالث","الرابع","الخامس"];
 
 function allCats(){
-  const b = BUILTIN.map(c => { const o = store.cats.find(x=>x.id===c.id) || {}; return {id:c.id, name:c.name, icon:c.icon, kind:"normal", cover:o.cover||"", builtin:true}; });
+  const b = BUILTIN.map(c => { const o = store.cats.find(x=>x.id===c.id) || {}; return {id:c.id, name:c.name, icon:c.icon, kind:"normal", section:c.section, cover:o.cover||c.cover||"", builtin:true}; });
   const c = store.cats.filter(x=>!BUILTIN_IDS.has(x.id)).sort((x,y)=>(x.created||0)-(y.created||0))
     .map(x => ({id:x.id, name:x.name||"فئة", icon:x.icon||"⭐", kind:x.kind||"normal", cover:x.cover||"", builtin:false}));
   return b.concat(c);
@@ -5342,9 +5355,6 @@ function gamesLeft(cid){
 function vHome(){
   const saved = lsGet(LS);
   const canResume = saved && saved.board && Object.values(saved.board).flat().some(t=>!t.used);
-  const card = c => { const n = questionsOf(c.id).length;
-    const on = ui.pickCats.includes(c.id), full = ui.pickCats.length>=6;
-    return `<button class="catpick" data-act="pick" data-id="${esc(c.id)}" aria-pressed="${on}" ${(n<6 || (full && !on))?"disabled":""}><span class="vis">${catVisual(c,"thumb")}</span><span class="nm">${esc(c.name)}</span><span class="ct">${n<6?`فيها ${n} من 6`:`${n} سؤال`}</span></button>`; };
   const cats = allCats(), n = ui.pickCats.length;
   const OMAN = ["history","geo","places","heritage","people","omecon","ompolitics","omproverbs","omfood","omsports","omnumbers"], ISL = ["surah", "reciters", "qcomplete", "qsaid", "qwords", "prophets", "sahaba", "seerah", "qwomen", "qnums"], FOOT = ["whoami","transfers","guessclub"], GEOG = ["anthem","flags"], MIND = ["mind-riddles", "mind-logic", "mind-math", "mind-seq", "mind-words", "mind-emoji", "mind-trick", "mind-odd"], PICS = ["pics","pics-anime","pics-oman"], WK = ["wk-football","wk-anime"], LANG = ["lang-fr","lang-es","lang-tr","lang-ja","lang-hi"], ENG = ["en-jobs","en-fruits","en-veg","en-animals","en-birds","en-food","en-clothes","en-vehicles","en-objects","en-tech","en-body","en-nature","en-sports","en-places","en-feelings","en-actions","en-colors","en-family","en-opposites","en-phrases","en-idioms","en-grammar","en-vocab"], FAME = ["fm-leaders", "fm-genius", "fm-legends", "fm-actors", "fm-singers", "fm-sports", "fm-social"], isGen = c => ["gk","econ","politics"].includes(c.id) || (!ENG.includes(c.id) && /شاعر/.test(c.name));
   const groups = [
@@ -5359,7 +5369,8 @@ function vHome(){
     {h:"ألعاب العقل", cls:"g", list: cats.filter(c=>MIND.includes(c.id))},
     {h:"تحدي الصور", cls:"p", list: cats.filter(c=>PICS.includes(c.id))},
     {h:"ولا كلمة 🎭", cls:"g", list: cats.filter(c=>WK.includes(c.id))},
-    {h:"فئات القروب", cls:"p", list: cats.filter(c=>!MIND.includes(c.id) && !PICS.includes(c.id) && !WK.includes(c.id) && !LANG.includes(c.id) && !ENG.includes(c.id) && !OMAN.includes(c.id) && !isGen(c) && !ISL.includes(c.id) && !FOOT.includes(c.id) && !GEOG.includes(c.id) && !FAME.includes(c.id))}
+    ...CATEGORY_SECTIONS.map(section => ({h:section.name, cls:"g", list:cats.filter(c => c.section===section.id)})),
+    {h:"فئات القروب", cls:"p", list: cats.filter(c=>!c.section && !MIND.includes(c.id) && !PICS.includes(c.id) && !WK.includes(c.id) && !LANG.includes(c.id) && !ENG.includes(c.id) && !OMAN.includes(c.id) && !isGen(c) && !ISL.includes(c.id) && !FOOT.includes(c.id) && !GEOG.includes(c.id) && !FAME.includes(c.id))}
   ].filter(g=>g.list.length);
   return `<div class="view">${topbar(``)}
   <section class="hero">
@@ -5374,7 +5385,7 @@ function vHome(){
   </div>
   <div class="stitle" id="cats"><h2>اختر <em>الفئات</em></h2><p>اختاروا 6 فئات من أقسامها، وبعدها اكتبوا أسماء الفرق تحت</p>
     <div class="row" style="justify-content:center;margin-top:12px"><button class="btn primary" data-act="homerand">اختر فئات عشوائية</button>${n?`<button class="btn small" data-act="clearpicks">مسح الاختيار</button>`:""}</div></div>
-  ${groups.map(g=>`<div class="group"><div class="ghead ${g.cls}">${g.h}</div><div class="catgrid">${g.list.map(card).join("")}</div></div>`).join("")}
+  ${groups.map(g=>`<div class="group"><div class="ghead ${g.cls}">${g.h}</div><div class="catgrid">${g.list.map(categoryButton).join("")}</div></div>`).join("")}
   ${n ? `<div class="pickbar"><span><b>${n}</b> / 6 فئات</span>${n===6?`<button class="btn small primary" data-act="goteams">التالي: الفرق ↓</button>`:`<span class="muted">باقي ${6-n}</span>`}</div>` : ""}
   <div class="stitle" id="teams"><h2>معلومات <em>الفرق</em></h2></div>
   <div class="group" style="margin-top:14px;padding-top:20px">
@@ -5415,9 +5426,24 @@ function catVisual(c, cls){
 }
 function packVisual(pk){ const pp = LETTER_PACKS[pk]; return catVisual({id:"pack-"+pk, icon:pp.icon, cover:""}, "thumb"); }
 
+function categoryButton(c){
+  const cnt = questionsOf(c.id).length;
+  const on = ui.pickCats.includes(c.id);
+  const disabled = !on && (cnt<6 || ui.pickCats.length>=6);
+  return `<button class="catpick" data-act="pick" data-id="${esc(c.id)}" aria-pressed="${on}" ${disabled?"disabled":""}>
+    <span class="vis">${catVisual(c,"thumb")}</span><span class="nm">${esc(c.name)}</span><span class="ct">${cnt<6?`فيها ${cnt} من 6`:`${cnt} سؤال`}</span></button>`;
+}
+
 function vSetup(){
   const cats = allCats();
   const n = ui.pickCats.length;
+  const sectionIds = new Set(CATEGORY_SECTIONS.map(section => section.id));
+  const groups = CATEGORY_SECTIONS.map(section => ({...section, cats:cats.filter(c => c.section===section.id)}));
+  groups.push({id:"other", name:"بقية الفئات", cats:cats.filter(c => !sectionIds.has(c.section))});
+  const catGroups = groups.filter(group => group.cats.length).map(group => `<section class="catsection" aria-labelledby="setup-section-${esc(group.id)}">
+    <h3 id="setup-section-${esc(group.id)}">${esc(group.name)}</h3>
+    <div class="catgrid">${group.cats.map(categoryButton).join("")}</div>
+  </section>`).join("");
   return `<div class="view">${topbar(`<button class="btn small ghost" data-act="home">رجوع</button>`)}
   <div class="setup">
     <div class="panel"><div class="sec-h"><h2>معلومات الفرق</h2></div>
@@ -5430,13 +5456,7 @@ function vSetup(){
       </div>
     </div>
     <div class="panel"><div class="sec-h"><h2>اختر الفئات</h2><span class="count">${n} / 6</span></div>
-      <div class="catgrid">${cats.map(c=>{
-        const cnt = questionsOf(c.id).length;
-        const on = ui.pickCats.includes(c.id);
-        const dis = cnt<6 || (!on && n>=6);
-        return `<button class="catpick" data-act="pick" data-id="${esc(c.id)}" aria-pressed="${on}" ${dis&&!on?"disabled":""}>
-          <span class="vis">${catVisual(c,"thumb")}</span><span class="nm">${esc(c.name)}</span><span class="ct">${cnt<6?`فيها ${cnt} من 6`:`${cnt} سؤال`}</span></button>`;
-      }).join("")}</div>
+      ${catGroups}
     </div>
     <div class="startbar">
       <button class="btn primary" data-act="start" ${n!==6?"disabled":""}>ابدأ اللعب</button>
@@ -5506,6 +5526,16 @@ function mediaHTML(q, cur){
   return `<div class="mwrap" id="mwrap" data-key="${esc(q.id+":"+m.id)}">${el}
     ${q.once ? `<button class="btn amber playbtn" id="playbtn" data-act="play">▶ شغّل المقطع (مرة وحدة)</button>` : ""}
     <div class="muted" id="merr" hidden>ما قدرنا نشغّل المقطع. تأكدوا من الإنترنت وجربوا مرة ثانية.</div></div>`;
+}
+
+function answerSourcesHTML(q){
+  if(typeof q.source!=="string" || !q.source.startsWith("https://")) return "";
+  const credits = [...new Set([q.media?.credit, q.ansMedia?.credit].filter(Boolean))];
+  return `<div class="answer-sources">
+    ${q.e ? `<p>${esc(q.e)}</p>` : ""}
+    <a href="${esc(q.source)}" target="_blank" rel="noopener noreferrer">مصدر الإجابة</a>
+    ${credits.length ? `<p>الصور <span dir="ltr">${esc(credits.join(" · "))}</span></p>` : ""}
+  </div>`;
 }
 
 function ansMediaHTML(q){
@@ -5642,7 +5672,7 @@ function vQuestion(){
       ${winner===null ? "" : winner==="tie" ? `<div class="answer">تعادل: ${r0} صح لكل فريق</div>` : `<div class="answer">الفوز ${esc(li(game.teams[winner].name))}: ${winner?r1:r0} صح مقابل ${winner?r0:r1}</div>`}`;
   }
   const finish = cur.phase!=="ask" ? "" : cur.revealed
-    ? `${ansMediaHTML(q)}${answer}
+    ? `${ansMediaHTML(q)}${answer}${answerSourcesHTML(q)}
        <div class="muted">من جاوب صح؟</div>
        <div class="who">
          <button class="btn primary ${winner===0?"win":""}" data-act="award" data-t="0">${esc(game.teams[0].name)}</button>
